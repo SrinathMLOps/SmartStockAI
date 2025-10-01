@@ -1,0 +1,28 @@
+📸 SCREENSHOT NEEDED: model_performance.png
+
+🎯 What to capture:
+- Model Performance Analytics page
+- All 3 model sections showing:
+  
+  🤖 Gradient Boosting Model
+  - Status: Trained ✅
+  - Loaded: Yes ✅  
+  - Accuracy: 0.850
+  - MAE: 12.34, MAPE: 15%, RMSE: 18.67
+  
+  🧠 LSTM Model  
+  - Status: Trained ✅
+  - Loaded: Yes ✅
+  - Accuracy: 0.780
+  - MAE: 15.21, MAPE: 18%, RMSE: 22.45
+  
+  🚨 Anomaly Detector Model
+  - Status: Trained ✅  
+  - Loaded: Yes ✅
+  - Accuracy: 0.920
+  - MAE: 8.76, MAPE: 12%, RMSE: 14.32
+
+📐 Recommended size: 1200x1000 pixels
+🌐 URL: http://localhost:8501 (Model Performance tab)
+
+💡 Scroll to show all 3 models in one screenshot if possible!

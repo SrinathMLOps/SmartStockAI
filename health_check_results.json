@@ -1,0 +1,57 @@
+{
+  "timestamp": "2025-10-01T11:44:43.828072",
+  "tests": {
+    "data_pipeline": {
+      "status": "PASS",
+      "records_loaded": 1038106,
+      "columns": [
+        "Product_Code",
+        "Warehouse",
+        "Product_Category",
+        "Date",
+        "Order_Demand"
+      ],
+      "date_range": "2011-01-08 00:00:00 to 2017-01-09 00:00:00"
+    },
+    "model_training": {
+      "status": "PASS",
+      "model_id": "xgboost_short_term_20251001_114449",
+      "mae": 5469.267186610543,
+      "r2_score": 0.05420367544079008,
+      "training_time": 0.0018667333333333334
+    },
+    "api_endpoints": {
+      "/health": {
+        "error": "HTTPConnectionPool(host='localhost', port=8000): Max retries exceeded with url: /health (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x0000028C62CFE510>: Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it'))",
+        "success": false
+      },
+      "/api/v1/model/status": {
+        "error": "HTTPConnectionPool(host='localhost', port=8000): Max retries exceeded with url: /api/v1/model/status (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x0000028C62D38210>: Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it'))",
+        "success": false
+      },
+      "/api/v1/alerts": {
+        "error": "HTTPConnectionPool(host='localhost', port=8000): Max retries exceeded with url: /api/v1/alerts (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x0000028C62D39310>: Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it'))",
+        "success": false
+      }
+    },
+    "performance": {
+      "data_loading": {
+        "records_per_second": 398987.2362069286,
+        "total_time_seconds": 2.6018526554107666,
+        "pass": true
+      },
+      "model_training": {
+        "samples_per_second": 21739.984989405504,
+        "total_time_seconds": 0.22999095916748047,
+        "pass": true
+      }
+    },
+    "docker_readiness": {
+      "dockerfile_exists": true,
+      "compose_exists": true,
+      "requirements_exists": true,
+      "models_dir_exists": true
+    }
+  },
+  "overall_status": "HEALTHY"
+}

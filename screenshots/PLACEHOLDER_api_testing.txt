@@ -1,0 +1,23 @@
+📸 SCREENSHOT NEEDED: api_testing.png
+
+🎯 What to capture:
+- API Testing & Validation page showing:
+
+  🏥 Health Check
+  - Green success message: "API is healthy and responding"
+  - JSON response showing status: "healthy"
+
+  🧪 Test Forecast Generation
+  - Product selection dropdown (Product_0001)
+  - Warehouse selection (Whse_J)  
+  - Model Type selection (gradient_boosting)
+  - "Generate Test Forecast" button
+
+  📦 Batch Processing Test
+  - Interface for testing multiple predictions
+  - "Run Batch Test" button
+
+📐 Recommended size: 1200x800 pixels
+🌐 URL: http://localhost:8501 (API Testing tab)
+
+💡 Show the interface ready for testing with dropdowns populated!

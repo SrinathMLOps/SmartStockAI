@@ -1,0 +1,25 @@
+📸 SCREENSHOT NEEDED: data_analytics.png
+
+🎯 What to capture:
+- Data Analytics & Insights page showing:
+
+  📊 Dataset Overview
+  - Total Records: 1,038,106
+  - Unique Products: 2,160  
+  - Warehouses: 4
+  - Categories: 33
+
+  ✅ Data Quality
+  - Green success indicator: "Loaded 1,038,106 records"
+  - Data validation status
+  - Quality metrics
+
+  📈 Demand Distribution
+  - Charts or graphs showing data patterns
+  - Product distribution across warehouses
+  - Any additional analytics visualizations
+
+📐 Recommended size: 1200x800 pixels
+🌐 URL: http://localhost:8501 (Data Analytics tab)
+
+💡 Make sure all data metrics are loaded and showing the 1M+ records!

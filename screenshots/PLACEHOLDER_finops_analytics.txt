@@ -1,0 +1,25 @@
+📸 SCREENSHOT NEEDED: finops_analytics.png
+
+🎯 What to capture:
+- FinOps & Cost Analytics page showing:
+
+  💰 Cost Summary
+  - Total Spending: £638.19
+  - Daily Average: £21.27
+  - Active Models: 3
+  - Budget Alerts: 0
+
+  📈 ROI Analysis  
+  - Average ROI: 8716.6%
+  - Total Investment: £638.19
+  - Total Savings: £33750.00
+  - Positive ROI Models: 3/3
+
+  📊 Cost Trends
+  - Blue area chart showing daily cost breakdown
+  - Interactive chart with hover data
+
+📐 Recommended size: 1200x900 pixels
+🌐 URL: http://localhost:8501 (FinOps Analytics tab)
+
+💡 Make sure the cost trends chart is visible and showing data!

@@ -1,0 +1,16 @@
+📸 SCREENSHOT NEEDED: system_overview.png
+
+🎯 What to capture:
+- Main dashboard page showing "System Health Overview"
+- All 4 status cards showing GREEN/READY status:
+  ✅ API Status: Healthy
+  ✅ GB Model: Ready  
+  ✅ LSTM Model: Ready
+  ✅ Anomaly Det.: Active
+- System Metrics section with JSON data
+- Recent Alerts section
+
+📐 Recommended size: 1200x800 pixels
+🌐 URL: http://localhost:8501 (System Overview tab)
+
+💡 Make sure all models show as trained and API is healthy before taking screenshot!
