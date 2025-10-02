@@ -16,6 +16,19 @@ class PredictionRequest(BaseModel):
     warehouse: str = "Whse_J"
     days_ahead: int = 7
 
+@app.get("/")
+def root():
+    return {
+        "message": "Welcome to SmartStockAI API",
+        "version": "1.0.0",
+        "endpoints": {
+            "health": "/health",
+            "docs": "/docs",
+            "model_status": "/api/v1/model/status",
+            "predict": "/api/v1/predict"
+        }
+    }
+
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "message": "SmartStockAI API is running"}
@@ -115,4 +128,6 @@ if __name__ == "__main__":
     print("Starting Working SmartStockAI API...")
     print("API: http://localhost:8003")
     print("Docs: http://localhost:8003/docs")
-    uvicorn.run(app, host="127.0.0.1", port=8003)
+    # Use 0.0.0.0 for Azure Container Apps, 127.0.0.1 for local
+    host = "0.0.0.0" if os.getenv("AZURE_RESOURCE_GROUP") else "127.0.0.1"
+    uvicorn.run(app, host=host, port=8003)
