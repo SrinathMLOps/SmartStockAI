@@ -1,171 +1,157 @@
 """
-Feature engineering pipeline for SmartStockAI
+Feature engineering pipeline for demand forecasting.
+Extracts seasonal patterns, lag features, rolling statistics, and UK-specific features.
 """
 import pandas as pd
 import numpy as np
-from typing import Dict, List, Optional, Tuple, Any
 from datetime import datetime, timedelta
-import logging
-from sklearn.preprocessing import StandardScaler, LabelEncoder
-from sklearn.impute import SimpleImputer
-
-from config.config import settings
-
-# Set up logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+from typing import List, Optional
 
 
 class FeatureEngineer:
-    """Feature engineering pipeline for demand forecasting"""
+    """Feature engineering for SKU demand forecasting."""
+    
+    # UK Bank Holidays 2024-2025 (simplified)
+    UK_HOLIDAYS = [
+        '2024-01-01', '2024-03-29', '2024-04-01', '2024-05-06', '2024-05-27',
+        '2024-08-26', '2024-12-25', '2024-12-26',
+        '2025-01-01', '2025-04-18', '2025-04-21', '2025-05-05', '2025-05-26',
+        '2025-08-25', '2025-12-25', '2025-12-26'
+    ]
     
     def __init__(self):
-        """Initialize feature engineer"""
-        self.scalers = {}
-        self.encoders = {}
-        self.imputers = {}
-        self.feature_names = []
+        """Initialize feature engineer."""
+        self.uk_holidays = pd.to_datetime(self.UK_HOLIDAYS)
+    
+    def extract_seasonal_patterns(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Extract seasonal features from date column."""
+        df = df.copy()
+        # Handle both 'date' and 'Date' column names
+        date_col = 'Date' if 'Date' in df.columns else 'date'
+        df['date'] = pd.to_datetime(df[date_col])
         
-    def create_time_features(self, df: pd.DataFrame, date_column: str = 'Date') -> pd.DataFrame:
-        """Create time-based features from date column"""
-        df_features = df.copy()
+        df['month'] = df['date'].dt.month
+        df['day_of_week'] = df['date'].dt.dayofweek
+        df['quarter'] = df['date'].dt.quarter
+        df['week_of_year'] = df['date'].dt.isocalendar().week
+        df['is_weekend'] = df['day_of_week'].isin([5, 6]).astype(int)
+        df['is_month_start'] = df['date'].dt.is_month_start.astype(int)
+        df['is_month_end'] = df['date'].dt.is_month_end.astype(int)
         
-        # Ensure date column is datetime
-        df_features[date_column] = pd.to_datetime(df_features[date_column])
-        
-        # Basic time features
-        df_features['year'] = df_features[date_column].dt.year
-        df_features['month'] = df_features[date_column].dt.month
-        df_features['day'] = df_features[date_column].dt.day
-        df_features['day_of_week'] = df_features[date_column].dt.dayofweek
-        df_features['day_of_year'] = df_features[date_column].dt.dayofyear
-        df_features['week_of_year'] = df_features[date_column].dt.isocalendar().week
-        df_features['quarter'] = df_features[date_column].dt.quarter
-        
-        # Cyclical encoding for seasonal patterns
-        df_features['month_sin'] = np.sin(2 * np.pi * df_features['month'] / 12)
-        df_features['month_cos'] = np.cos(2 * np.pi * df_features['month'] / 12)
-        df_features['day_of_week_sin'] = np.sin(2 * np.pi * df_features['day_of_week'] / 7)
-        df_features['day_of_week_cos'] = np.cos(2 * np.pi * df_features['day_of_week'] / 7)
-        df_features['day_of_year_sin'] = np.sin(2 * np.pi * df_features['day_of_year'] / 365)
-        df_features['day_of_year_cos'] = np.cos(2 * np.pi * df_features['day_of_year'] / 365)
-        
-        # Weekend indicator
-        df_features['is_weekend'] = (df_features['day_of_week'] >= 5).astype(int)
-        
-        # Month end/start indicators
-        df_features['is_month_start'] = (df_features['day'] <= 3).astype(int)
-        df_features['is_month_end'] = (df_features['day'] >= 28).astype(int)
-        
-        logger.info(f"Created {len([col for col in df_features.columns if col not in df.columns])} time features")
-        
-        return df_features    
-def create_lag_features(self, df: pd.DataFrame, target_column: str = 'Order_Demand', 
-                           group_columns: List[str] = None, lags: List[int] = None) -> pd.DataFrame:
-        """Create lag features for time series forecasting"""
-        if group_columns is None:
-            group_columns = ['Product_Code', 'Warehouse']
-        
-        if lags is None:
-            lags = [1, 2, 3, 7, 14, 30]  # 1-3 days, 1 week, 2 weeks, 1 month
-        
-        df_features = df.copy()
-        df_features = df_features.sort_values(group_columns + ['Date'])
+        return df
+    
+    def create_lag_features(self, df: pd.DataFrame, lags: List[int] = [1, 7, 14, 30]) -> pd.DataFrame:
+        """Create lag features for demand."""
+        df = df.copy()
+        df = df.sort_values('date')
         
         for lag in lags:
-            lag_col_name = f'{target_column}_lag_{lag}'
-            df_features[lag_col_name] = df_features.groupby(group_columns)[target_column].shift(lag)
+            df[f'demand_lag_{lag}'] = df.groupby(['sku_id', 'warehouse_id'])['demand'].shift(lag)
         
-        logger.info(f"Created {len(lags)} lag features")
-        
-        return df_features
+        return df
     
-    def create_rolling_features(self, df: pd.DataFrame, target_column: str = 'Order_Demand',
-                                group_columns: List[str] = None, windows: List[int] = None) -> pd.DataFrame:
-        """Create rolling window statistics features"""
-        if group_columns is None:
-            group_columns = ['Product_Code', 'Warehouse']
-        
-        if windows is None:
-            windows = [3, 7, 14, 30]  # 3 days, 1 week, 2 weeks, 1 month
-        
-        df_features = df.copy()
-        df_features = df_features.sort_values(group_columns + ['Date'])
+    def create_rolling_statistics(self, df: pd.DataFrame, windows: List[int] = [7, 14, 30]) -> pd.DataFrame:
+        """Create rolling statistics for demand."""
+        df = df.copy()
+        df = df.sort_values('date')
         
         for window in windows:
-            # Rolling mean
-            df_features[f'{target_column}_rolling_mean_{window}'] = (
-                df_features.groupby(group_columns)[target_column]
-                .rolling(window=window, min_periods=1)
-                .mean()
-                .reset_index(0, drop=True)
+            df[f'demand_rolling_mean_{window}'] = df.groupby(['sku_id', 'warehouse_id'])['demand'].transform(
+                lambda x: x.rolling(window=window, min_periods=1).mean()
             )
-            
-            # Rolling standard deviation
-            df_features[f'{target_column}_rolling_std_{window}'] = (
-                df_features.groupby(group_columns)[target_column]
-                .rolling(window=window, min_periods=1)
-                .std()
-                .reset_index(0, drop=True)
+            df[f'demand_rolling_std_{window}'] = df.groupby(['sku_id', 'warehouse_id'])['demand'].transform(
+                lambda x: x.rolling(window=window, min_periods=1).std()
             )
-            
-            # Rolling min/max
-            df_features[f'{target_column}_rolling_min_{window}'] = (
-                df_features.groupby(group_columns)[target_column]
-                .rolling(window=window, min_periods=1)
-                .min()
-                .reset_index(0, drop=True)
+            df[f'demand_rolling_min_{window}'] = df.groupby(['sku_id', 'warehouse_id'])['demand'].transform(
+                lambda x: x.rolling(window=window, min_periods=1).min()
             )
-            
-            df_features[f'{target_column}_rolling_max_{window}'] = (
-                df_features.groupby(group_columns)[target_column]
-                .rolling(window=window, min_periods=1)
-                .max()
-                .reset_index(0, drop=True)
+            df[f'demand_rolling_max_{window}'] = df.groupby(['sku_id', 'warehouse_id'])['demand'].transform(
+                lambda x: x.rolling(window=window, min_periods=1).max()
             )
         
-        logger.info(f"Created rolling features for {len(windows)} window sizes")
-        
-        return df_features 
-   def build_feature_pipeline(self, df: pd.DataFrame, target_column: str = 'Order_Demand',
-                              include_external: bool = True, scale_features: bool = True) -> pd.DataFrame:
-        """Complete feature engineering pipeline"""
-        logger.info("Starting feature engineering pipeline...")
-        
-        # Start with input data
-        df_features = df.copy()
-        
-        # 1. Time features
-        df_features = self.create_time_features(df_features)
-        
-        # 2. Lag features
-        df_features = self.create_lag_features(df_features, target_column)
-        
-        # 3. Rolling features
-        df_features = self.create_rolling_features(df_features, target_column)
-        
-        # Store feature names for later use
-        self.feature_names = [col for col in df_features.columns 
-                             if col not in ['Product_Code', 'Warehouse', 'Product_Category', 'Date', target_column]]
-        
-        logger.info(f"Feature engineering completed. Created {len(self.feature_names)} features")
-        
-        return df_features
-
-
-class FeatureSelector:
-    """Feature selection utilities"""
+        return df
     
-    @staticmethod
-    def select_features_by_correlation(df: pd.DataFrame, target_column: str, 
-                                     threshold: float = 0.05) -> List[str]:
-        """Select features based on correlation with target"""
-        numeric_columns = df.select_dtypes(include=[np.number]).columns
-        feature_columns = [col for col in numeric_columns if col != target_column]
+    def add_uk_holiday_features(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Add UK-specific holiday features."""
+        df = df.copy()
+        df['date'] = pd.to_datetime(df['date'])
         
-        correlations = df[feature_columns].corrwith(df[target_column]).abs()
-        selected_features = correlations[correlations >= threshold].index.tolist()
+        # Check if date is a UK holiday
+        df['is_uk_holiday'] = df['date'].isin(self.uk_holidays)
         
-        logger.info(f"Selected {len(selected_features)} features based on correlation threshold {threshold}")
+        # Days to next holiday
+        def days_to_next_holiday(date):
+            future_holidays = self.uk_holidays[self.uk_holidays > date]
+            if len(future_holidays) > 0:
+                return (future_holidays.min() - date).days
+            return 365
         
-        return selected_features
+        df['days_to_holiday'] = df['date'].apply(days_to_next_holiday)
+        
+        # Days since last holiday
+        def days_since_last_holiday(date):
+            past_holidays = self.uk_holidays[self.uk_holidays < date]
+            if len(past_holidays) > 0:
+                return (date - past_holidays.max()).days
+            return 365
+        
+        df['days_since_holiday'] = df['date'].apply(days_since_last_holiday)
+        
+        return df
+    
+    def add_trend_features(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Add trend and acceleration features."""
+        df = df.copy()
+        df = df.sort_values('date')
+        
+        # Calculate trend (first derivative)
+        df['demand_trend'] = df.groupby(['sku_id', 'warehouse_id'])['demand'].diff()
+        
+        # Calculate acceleration (second derivative)
+        df['demand_acceleration'] = df.groupby(['sku_id', 'warehouse_id'])['demand_trend'].diff()
+        
+        return df
+    
+    def calculate_seasonal_strength(self, df: pd.DataFrame) -> float:
+        """Calculate seasonal strength metric (0-1)."""
+        df = df.copy()
+        df['date'] = pd.to_datetime(df['date'])
+        df['month'] = df['date'].dt.month
+        
+        # Calculate variance within months vs total variance
+        monthly_means = df.groupby('month')['demand'].mean()
+        overall_mean = df['demand'].mean()
+        
+        between_variance = ((monthly_means - overall_mean) ** 2).sum()
+        total_variance = ((df['demand'] - overall_mean) ** 2).sum()
+        
+        if total_variance == 0:
+            return 0.0
+        
+        seasonal_strength = min(between_variance / total_variance, 1.0)
+        return seasonal_strength
+    
+    def transform(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Apply full feature engineering pipeline."""
+        df = df.copy()
+        
+        # Extract seasonal patterns
+        df = self.extract_seasonal_patterns(df)
+        
+        # Create lag features
+        df = self.create_lag_features(df)
+        
+        # Create rolling statistics
+        df = self.create_rolling_statistics(df)
+        
+        # Add UK holiday features
+        df = self.add_uk_holiday_features(df)
+        
+        # Add trend features
+        df = self.add_trend_features(df)
+        
+        # Fill NaN values in rolling features with forward fill
+        rolling_cols = [col for col in df.columns if 'rolling' in col or 'lag' in col or 'trend' in col or 'acceleration' in col]
+        df[rolling_cols] = df[rolling_cols].fillna(method='ffill').fillna(0)
+        
+        return df
